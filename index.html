@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Motor Dashboard — Simulated</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#eef6f0; --panel:#fbfdfb; --accent:#1b6b3a; --muted:#6b6f6b; --danger:#d97706; --glass: rgba(255,255,255,0.75);
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;background:linear-gradient(180deg,#f7fbf8 0%, #eef6f0 100%);color:#164;}
+    .app{display:flex;gap:12px;padding:14px;align-items:flex-start}
+    .col{background:var(--panel);border-radius:8px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,0.06)}
+
+ 
+    .left{width:260px;display:flex;flex-direction:column;gap:14px}
+    .params{background:#e8f2e9;padding:12px;border-radius:6px}
+    .params h3{margin:0 0 6px;color:var(--accent)}
+    .kv{display:flex;flex-direction:column;gap:6px}
+    .kv .row{display:flex;justify-content:space-between;align-items:center}
+    .kv .label{font-size:13px;color:var(--muted)}
+    .kv .value{background:white;padding:4px 8px;border-radius:4px;min-width:80px;text-align:center}
+
+    .motor-image{background:linear-gradient(#fff,#f1f1f1);display:flex;align-items:center;justify-content:center;padding:18px;border-radius:8px;height:160px}
+    .motor-image svg{width:100%;height:auto;max-height:120px;opacity:0.95}
+
+
+    .main{flex:1;display:flex;flex-direction:column;gap:12px}
+
+
+    .gauges{display:flex;gap:12px;align-items:flex-end}
+    .gauge-card{flex:1;background:linear-gradient(180deg,#ffffff, #fbfbfb);padding:10px;border-radius:6px;display:flex;flex-direction:column;align-items:center}
+    .gauge-title{font-weight:600;color:var(--accent);margin-bottom:6px}
+    .semigauge{position:relative;width:160px;height:80px;overflow:hidden}
+    .arc{width:160px;height:160px;border-radius:50%;background:conic-gradient(#2bb673 0deg, #2bb673 140deg, #f4c542 140deg, #f4c542 200deg, #e24a4a 200deg, #e24a4a 240deg);transform:translateY(40px)}
+    .needle{position:absolute;left:50%;bottom:12px;width:4px;height:72px;background:#333;transform-origin:50% 100%;border-radius:2px}
+    .gauge-value{margin-top:8px;background:#fff;padding:6px 10px;border-radius:6px;min-width:70px;text-align:center}
+
+ 
+    .slip-wrapper{display:flex;flex-direction:column;align-items:center;padding:8px;width:100%}
+    .slip-track{width:220px;height:28px;background:#e8f4ea;border-radius:20px;display:flex;align-items:center;position:relative;padding:4px}
+    .slip-track .fill{position:absolute;left:8px;right:8px;top:6px;bottom:6px;background:linear-gradient(90deg,#dff3df,#cfe9cf);border-radius:14px}
+    .thumb{position:absolute;top:-8px;width:36px;height:36px;border-radius:50%;background:linear-gradient(#ffd27a,#ffb347);box-shadow:0 3px 8px rgba(0,0,0,0.18);display:flex;align-items:center;justify-content:center}
+    .thumb .dot{width:8px;height:8px;border-radius:50%;background:white}
+    .slip-badge{margin-top:8px;background:white;padding:6px 10px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+
+   
+    .charts{display:grid;grid-template-columns:1fr 340px;gap:12px}
+    .chart-card{background:#111;padding:8px;border-radius:6px;color:#fff}
+    .chart-header{color:var(--accent);font-weight:700;margin:6px 0}
+
+    .right{width:340px;display:flex;flex-direction:column;gap:12px}
+    .quality{background:linear-gradient(#fff,#fbfbfb);padding:12px;border-radius:6px}
+    .pq-row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+    .vert-bar{height:150px;width:64px;background:linear-gradient(#fbfbfb,#f3f6f3);border-radius:12px;display:flex;align-items:flex-end;justify-content:center;padding:8px}
+    .vert-bar .inner{width:36px;border-radius:8px;background:linear-gradient(#e6f5ea,#cfeadb);display:flex;align-items:flex-end}
+    .bar-value{font-weight:700;color:#0b6b2f;margin-top:8px;text-align:center}
+    .bar-label{font-size:12px;color:#234;text-align:center;margin-top:6px}
+
+    .analytics{background:#f8f8f8;padding:10px;border-radius:6px}
+    .analytics h4{margin:0 0 8px}
+    .analytics .row{display:flex;gap:8px;align-items:center}
+    .status{flex:1;background:white;padding:8px;border-radius:4px}
+
+
+    .controls{display:flex;gap:8px;align-items:center}
+    .controls button{padding:8px 12px;border-radius:6px;border:0;background:var(--accent);color:white;cursor:pointer}
+    .controls .stop{background:#b0402a}
+
+    @media (max-width:980px){
+      .app{flex-direction:column}
+      .left{width:100%}
+      .right{width:100%}
+      .charts{grid-template-columns:1fr}
+      .gauges{flex-wrap:wrap}
+      .semigauge{width:130px;height:65px}
+      .vert-bar{height:120px;width:46px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="col left">
+      <div class="params">
+        <h3>Actual Parameters</h3>
+        <div class="kv">
+          <div class="row"><div class="label">Voltage</div><div class="value" id="v_actual">412.924</div></div>
+          <div class="row"><div class="label">Current</div><div class="value" id="i_actual">122.504</div></div>
+          <div class="row"><div class="label">Speed</div><div class="value" id="speed_actual">1469</div></div>
+          <div class="row"><div class="label">Power Factor</div><div class="value" id="pf_actual">0.856</div></div>
+          <div class="row"><div class="label">Power Drawn (kW)</div><div class="value" id="p_actual">75</div></div>
+          <div class="row"><div class="label">Frequency</div><div class="value" id="freq_actual">50.0706</div></div>
+        </div>
+      </div>
+
+      <!-- <div class="motor-image">
+        <svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="20" width="150" height="60" rx="8" ry="8" fill="#164" opacity="0.08"/>
+          <circle cx="70" cy="50" r="20" fill="#fff"/>
+          <path d="M65 47 L75 53 M65 53 L75 47" stroke="#0b3" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div> -->
+
+      <div class="params" style="background:#e8f2e9">
+        <h3>Rated Parameters</h3>
+        <div class="kv">
+          <div class="row"><div class="label">Voltage</div><div class="value" id="v_rated">415</div></div>
+          <div class="row"><div class="label">Current</div><div class="value" id="i_rated">120</div></div>
+          <div class="row"><div class="label">PF</div><div class="value" id="pf_rated">0.9</div></div>
+          <div class="row"><div class="label">Power (kW)</div><div class="value" id="p_rated">77.6282</div></div>
+          <div class="row"><div class="label">Speed</div><div class="value" id="speed_rated">1500</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col main">
+      <div class="gauges">
+        <div class="gauge-card">
+          <div class="gauge-title">Actual PF</div>
+          <div class="semigauge">
+            <div class="arc"></div>
+            <div class="needle" id="needle_pf" style="transform:rotate(-20deg)"></div>
+          </div>
+          <div class="gauge-value" id="pf_val">0.86</div>
+        </div>
+
+        <div class="gauge-card">
+          <div class="gauge-title">Loading % of the motor</div>
+          <div class="semigauge">
+            <div class="arc"></div>
+            <div class="needle" id="needle_load" style="transform:rotate(40deg)"></div>
+          </div>
+          <div class="gauge-value" id="load_val">96.61</div>
+        </div>
+
+        <div class="gauge-card">
+          <div class="gauge-title">Shaft Power (kW)</div>
+          <div class="semigauge">
+            <div class="arc"></div>
+            <div class="needle" id="needle_power" style="transform:rotate(22deg)"></div>
+          </div>
+          <div class="gauge-value" id="power_val">75</div>
+        </div>
+
+        <div class="gauge-card">
+          <div class="gauge-title">Efficiency (%)</div>
+          <div class="semigauge">
+            <div class="arc"></div>
+            <div class="needle" id="needle_eff" style="transform:rotate(34deg)"></div>
+          </div>
+          <div class="gauge-value" id="eff_val">77.63</div>
+        </div>
+
+        <div class="gauge-card" style="align-items:stretch">
+          <div class="gauge-title">Motor Slip (%)</div>
+          <div class="slip-wrapper">
+            <div class="slip-track" aria-hidden="true">
+              <div class="fill"></div>
+              <div class="thumb" id="slip_thumb" style="left:80px"><div class="dot"></div></div>
+            </div>
+            <div class="slip-badge" id="slip_val">3.50%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="charts">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="chart-card" style="padding:10px">
+            <div class="chart-header">Rated Voltage Vs Actual Voltage</div>
+            <canvas id="chart_voltage" height="110"></canvas>
+          </div>
+
+          <div class="chart-card" style="padding:10px">
+            <div class="chart-header">Rated Power Vs Actual Power</div>
+            <canvas id="chart_power" height="110"></canvas>
+          </div>
+
+          <div class="chart-card" style="padding:10px">
+            <div class="chart-header">Rated PF Vs Actual PF</div>
+            <canvas id="chart_pf" height="110"></canvas>
+          </div>
+        </div>
+
+        <div class="right">
+          <div class="quality">
+            <div style="display:flex;justify-content:space-between;align-items:center"><strong style="color:var(--accent)">Power Quality (%)</strong><small style="color:#666">Realtime</small></div>
+            <div class="pq-row" style="margin-top:10px">
+              <div style="text-align:center"><div class="vert-bar"><div class="inner" id="q_voltage" style="height:99%"></div></div><div class="bar-value" id="qv_val">99.51</div><div class="bar-label">Voltage</div></div>
+              <div style="text-align:center"><div class="vert-bar"><div class="inner" id="q_freq" style="height:100%"></div></div><div class="bar-value" id="qf_val">100.1</div><div class="bar-label">Frequency</div></div>
+              <div style="text-align:center"><div class="vert-bar"><div class="inner" id="q_vimb" style="height:35%"></div></div><div class="bar-value" id="qvi_val">0.352</div><div class="bar-label">Voltage<br>Imbalance</div></div>
+              <div style="text-align:center"><div class="vert-bar"><div class="inner" id="q_cimb" style="height:41%"></div></div><div class="bar-value" id="qc_val">0.4135</div><div class="bar-label">Current<br>Imbalance</div></div>
+            </div>
+          </div>
+
+          <div class="analytics">
+            <h4>Analytics</h4>
+            <div class="row" style="margin-bottom:6px"><div class="label" style="width:140px">Power Factor</div><div class="status" id="ana_pf">Power factor acceptable</div></div>
+            <div class="row" style="margin-bottom:6px"><div class="label" style="width:140px">Motor Loading</div><div class="status" id="ana_load">Motor Loading allowable</div></div>
+            <div class="row" style="margin-bottom:6px"><div class="label" style="width:140px">Power Quality</div><div class="status" id="ana_pq">Supply Voltage quality normal</div></div>
+            <div class="row" style="margin-bottom:6px"><div class="label" style="width:140px">MCSA</div><div class="status" id="ana_mcsa">Current Signature normal</div></div>
+
+            <div style="margin-top:10px"><strong>Simulation</strong>
+              <div class="controls" style="margin-top:8px">
+                <button id="startBtn">Start</button>
+                <button id="stopBtn" class="stop">Stop</button>
+                <button id="resetBtn" style="background:#6b7280;color:white">Reset</button>
+              </div>
+
+              <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                <label style="font-size:12px">Base Voltage<input id="s_v" type="range" min="380" max="450" value="413" style="width:140px"></label>
+                <label style="font-size:12px">Base Power<input id="s_p" type="range" min="50" max="120" value="75" style="width:140px"></label>
+                <label style="font-size:12px">Base PF<input id="s_pf" type="range" min="0.6" max="1.0" step="0.01" value="0.86" style="width:140px"></label>
+              </div>
+
+              <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+                <label style="font-size:12px;width:100%">Motor Slip<input id="s_slip" type="range" min="0.5" max="8" step="0.01" value="3.5" style="width:100%"></label>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // state holds simulated base values and history
+    const state = {
+      v_base:413, p_base:75, pf_base:0.86, slip:3.5, load:96.6, eff:77.63,
+      running:false, history:{v:[],p:[],pf:[],labels:[]}
+    }
+
+    const el = id => document.getElementById(id)
+
+    // update visible DOM values and visual elements
+    function updateDOM(){
+      el('v_actual').textContent = state.v_base.toFixed(3)
+      // simple current estimate I = P/(V*PF) * 1000 -> but keep units coarse for simulation
+      const I = (state.p_base*1000)/(state.v_base*(state.pf_base||0.0001))
+      el('i_actual').textContent = I.toFixed(3)
+      el('p_actual').textContent = state.p_base.toFixed(2)
+      el('pf_actual').textContent = state.pf_base.toFixed(3)
+      el('pf_val').textContent = state.pf_base.toFixed(2)
+      el('power_val').textContent = state.p_base.toFixed(0)
+      el('load_val').textContent = state.load.toFixed(2)
+      el('eff_val').textContent = state.eff.toFixed(2)
+      el('slip_val').textContent = state.slip.toFixed(2) + '%'
+
+      // needles map: pf 0.6-1.0 -> -60deg..+60deg for better visual spread
+      const pfDeg = (state.pf_base - 0.8) * 150
+      el('needle_pf').style.transform = `rotate(${pfDeg}deg)`
+      const loadDeg = (state.load/100 - 0.5) * 180
+      el('needle_load').style.transform = `rotate(${loadDeg}deg)`
+      const powerDeg = (state.p_base/120 - 0.5) * 180
+      el('needle_power').style.transform = `rotate(${powerDeg}deg)`
+      const effDeg = (state.eff/100 - 0.5) * 180
+      el('needle_eff').style.transform = `rotate(${effDeg}deg)`
+
+      // slip thumb positioning: map 0.5..8 -> track width
+      const trackLeft = 8
+      const trackWidth = 220 - 16 // left+right padding inside track
+      const norm = (state.slip - 0.5) / (8 - 0.5)
+      const x = Math.round(trackLeft + Math.max(0, Math.min(1, norm)) * trackWidth)
+      el('slip_thumb').style.left = x + 'px'
+
+      // power quality calculations (simple mapping for demo)
+      const vq = Math.max(0, Math.min(100, 99 + (state.v_base - 413)/4))
+      const fq = Math.max(0, Math.min(100, 100 + (state.v_base - 413)/50))
+      // imbalances are small decimals; map 0..2 -> 0%..60% height
+      const vimb = Math.abs(0.35 + (state.v_base - 413)/1000)
+      const cimb = Math.abs(0.41 - (state.v_base - 413)/900)
+
+      el('qv_val').textContent = vq.toFixed(2)
+      el('qf_val').textContent = fq.toFixed(2)
+      el('qvi_val').textContent = vimb.toFixed(3)
+      el('qc_val').textContent = cimb.toFixed(4)
+
+      el('q_voltage').style.height = Math.max(6, Math.min(100, vq)) + '%'
+      el('q_freq').style.height = Math.max(6, Math.min(100, fq)) + '%'
+      // map imbalance numbers to visible bar heights but keep them visually smaller
+      el('q_vimb').style.height = Math.max(4, Math.min(80, (vimb/2)*80)) + '%'
+      el('q_cimb').style.height = Math.max(4, Math.min(80, (cimb/2)*80)) + '%'
+
+      // analytics text
+      el('ana_pf').textContent = state.pf_base >= 0.85 ? 'Power factor acceptable' : 'Power factor low — consider correction'
+      el('ana_load').textContent = state.load < 105 ? 'Motor Loading allowable' : 'Overloaded — check torque'
+      el('ana_pq').textContent = (Math.abs(state.v_base - 415) < 8) ? 'Supply Voltage quality normal' : 'Voltage deviation high'
+      el('ana_mcsa').textContent = (state.p_base / (state.pf_base||0.001) < 1000) ? 'Current Signature normal' : 'Current signature abnormal'
+
+      // keep rated shown as constants
+      el('v_rated').textContent = 415
+      el('p_rated').textContent = 77.6282
+      el('pf_rated').textContent = 0.9
+      el('speed_actual').textContent = Math.round(1500 * (1 - state.slip / 100))
+    }
+
+    // charts
+    const labels = Array.from({length:30},(_,i)=>new Date(Date.now()-((29-i)*1000)).toLocaleTimeString())
+    state.history.labels = labels
+    state.history.v = Array.from({length:30},()=>state.v_base)
+    state.history.p = Array.from({length:30},()=>state.p_base)
+    state.history.pf = Array.from({length:30},()=>state.pf_base)
+
+    function makeChart(ctx, historyKey, ratedVal){
+      return new Chart(ctx,{
+        type:'line',data:{labels:state.history.labels,datasets:[{label:'Actual',data:state.history[historyKey],borderColor:'#7dd27d',backgroundColor:'rgba(125,210,125,0.08)',tension:0.3,pointRadius:0},{label:'Rated',data:Array(state.history.labels.length).fill(ratedVal),borderColor:'#d64',borderDash:[6,4],pointRadius:0}]},options:{plugins:{legend:{display:false}},scales:{x:{display:false},y:{ticks:{color:'#ddd'}}}}
+      })
+    }
+
+    const ch_v = makeChart(document.getElementById('chart_voltage').getContext('2d'),'v',415)
+    const ch_p = makeChart(document.getElementById('chart_power').getContext('2d'),'p',77.6282)
+    const ch_pf= makeChart(document.getElementById('chart_pf').getContext('2d'),'pf',0.9)
+
+    function pushHistory(){
+      const t = new Date().toLocaleTimeString()
+      state.history.labels.push(t)
+      state.history.v.push(Number(state.v_base.toFixed(2)))
+      state.history.p.push(Number(state.p_base.toFixed(2)))
+      state.history.pf.push(Number(state.pf_base.toFixed(2)))
+      if(state.history.labels.length>60){state.history.labels.shift();state.history.v.shift();state.history.p.shift();state.history.pf.shift()}
+
+      ch_v.data.labels = state.history.labels; ch_v.data.datasets[0].data = state.history.v; ch_v.update()
+      ch_p.data.labels = state.history.labels; ch_p.data.datasets[0].data = state.history.p; ch_p.update()
+      ch_pf.data.labels= state.history.labels; ch_pf.data.datasets[0].data = state.history.pf; ch_pf.update()
+    }
+
+    // simulation step: change base values slightly and compute derived metrics
+    function stepSimulation(){
+      // jitter to make the charts look alive
+      const jitterV = (Math.random() - 0.5) * 1.8
+      const jitterP = (Math.random() - 0.5) * 0.8
+      const jitterPF= (Math.random() - 0.5) * 0.006
+
+      // read sliders
+      state.v_base = Number(el('s_v').value) + jitterV
+      state.p_base = Number(el('s_p').value) + jitterP
+      state.pf_base = Number(el('s_pf').value) + jitterPF
+      state.slip = Number(el('s_slip').value)
+
+      // derived values
+      // Loading (%) = (actual shaft power / rated power) *100 — here we approximate shaft = input * pf
+      const ratedP = Number(el('p_rated').textContent)
+      state.load = Math.max(0, Math.min(200, (state.p_base / ratedP) * 100 + (Math.random()-0.5)*1.5))
+
+      // efficiency simple model: high load near rated gives high efficiency, reduce when off-nominal
+      state.eff = Math.max(50, Math.min(98, 86 + (state.load - 80)/6 + (state.pf_base - 0.9)*30 + (Math.random()-0.5)*2))
+
+      // slip model: small increases when load increases or PF low — keep clamped
+      state.slip = Math.max(0.5, Math.min(8, Number(state.slip) + (state.load - 96)/500 + (0.9 - state.pf_base)/6 + (Math.random()-0.5)*0.05))
+
+      updateDOM(); pushHistory();
+    }
+
+    // controls
+    let simInterval = null
+    document.getElementById('startBtn').addEventListener('click', ()=>{ if(simInterval) return; simInterval = setInterval(stepSimulation,1200); state.running=true })
+    document.getElementById('stopBtn').addEventListener('click', ()=>{ clearInterval(simInterval); simInterval=null; state.running=false })
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      clearInterval(simInterval); simInterval=null; state.running=false;
+      el('s_v').value = 413; el('s_p').value = 75; el('s_pf').value = 0.86; el('s_slip').value = 3.5;
+      state.v_base=413; state.p_base=75; state.pf_base=0.86; state.slip=3.5; state.load=96.61; state.eff=77.63; updateDOM(); pushHistory();
+    })
+
+    // live slider bindings
+    ['s_v','s_p','s_pf','s_slip'].forEach(id=>el(id).addEventListener('input', ()=>{ // immediate reaction when user moves a slider
+      if(id === 's_slip') state.slip = Number(el(id).value)
+      else if(id === 's_v') state.v_base = Number(el(id).value)
+      else if(id === 's_p') state.p_base = Number(el(id).value)
+      else if(id === 's_pf') state.pf_base = Number(el(id).value)
+      updateDOM()
+    }))
+
+    // initial render
+    updateDOM(); pushHistory();
+  </script> -->
+</body>
+</html>
